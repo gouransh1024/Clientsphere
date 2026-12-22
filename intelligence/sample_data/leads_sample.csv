@@ -1,0 +1,6 @@
+first_name,last_name,email,phone,company_name,source
+Aria,Lin,aria.lin@novacloud.io,+1-415-555-0191,NovaCloud Systems,partner_referral
+Devon,Hayes,devon.hayes@bluepeak.com,+1-212-555-0144,BluePeak Analytics,webinar
+Aria,Lin,aria.lin@novacloud.io,+1-415-555-0191,NovaCloud Systems,web_form
+Bad,EmailRow,not-an-email,+1-555-0100,Broken Co,web_form
+Sam,Rivera,sam.rivera@gmail.com,+1-310-555-0177,Freelance Consulting,web_form

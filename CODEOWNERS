@@ -1,0 +1,8 @@
+# ClientSphere Code Ownership (Assessment 10 - Git Collaboration)
+*                       @clientsphere/platform-maintainers
+/backend/db/migrations/ @clientsphere/database-reviewers @clientsphere/platform-maintainers
+/backend/src/middleware/ @clientsphere/security-reviewers
+/intelligence/prompts/  @clientsphere/ai-governance @clientsphere/platform-maintainers
+/intelligence/app/      @clientsphere/ai-governance @clientsphere/ml-engineers
+/.github/workflows/     @clientsphere/devops-reviewers
+/docker-compose.yml     @clientsphere/devops-reviewers

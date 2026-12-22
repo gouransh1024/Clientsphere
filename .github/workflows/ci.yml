@@ -1,0 +1,53 @@
+name: ClientSphere CI/CD & AI Quality Gate
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+jobs:
+  backend-ci:
+    name: Backend TypeCheck & API Tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+
+  intelligence-and-ai-eval:
+    name: FastAPI pytest & AI Golden Dataset Gate
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: intelligence
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: pip install -r requirements.txt
+      - run: pytest -v
+      - name: Run Deterministic AI Evaluation Gate (>= 90% threshold)
+        run: python -c "from app.eval_harness import run_evaluation_suite; r=run_evaluation_suite(); print(r); assert r['gate_passed'], 'AI Eval Gate Failed'"
+
+  frontend-ci:
+    name: Frontend Next.js TypeCheck & Build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npm run build

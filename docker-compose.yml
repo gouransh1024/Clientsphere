@@ -1,0 +1,176 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: clientsphere-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: clientsphere
+      POSTGRES_USER: clientsphere
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-clientsphere_dev_only}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./backend/db/migrations:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U clientsphere -d clientsphere"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - clientsphere-net
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+
+  redis:
+    image: redis:7-alpine
+    container_name: clientsphere-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - clientsphere-net
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+
+  intelligence:
+    build:
+      context: ./intelligence
+      dockerfile: Dockerfile
+    container_name: clientsphere-intelligence
+    restart: unless-stopped
+    environment:
+      APP_ENV: ${APP_ENV:-production}
+      AI_ENABLED: ${AI_ENABLED:-true}
+      AI_PROVIDER: ${AI_PROVIDER:-mock}
+      AI_PROMPT_VERSION: ${AI_PROMPT_VERSION:-v1.1.0}
+      AI_TIMEOUT_SECONDS: ${AI_TIMEOUT_SECONDS:-15}
+      AI_MAX_RETRIES: ${AI_MAX_RETRIES:-2}
+      DATABASE_URL: ${DATABASE_URL:-postgresql://clientsphere:clientsphere_dev_only@postgres:5432/clientsphere}
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379}
+      INTELLIGENCE_INTERNAL_TOKEN: ${INTELLIGENCE_INTERNAL_TOKEN:-dev-internal-token}
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    networks:
+      - clientsphere-net
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: clientsphere-backend
+    restart: unless-stopped
+    environment:
+      NODE_ENV: ${NODE_ENV:-production}
+      API_PORT: 4000
+      DB_CLIENT: postgres
+      DATABASE_URL: ${DATABASE_URL:-postgresql://clientsphere:clientsphere_dev_only@postgres:5432/clientsphere}
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379}
+      INTELLIGENCE_SERVICE_URL: http://intelligence:8000
+      INTELLIGENCE_INTERNAL_TOKEN: ${INTELLIGENCE_INTERNAL_TOKEN:-dev-internal-token}
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-change-me-access-secret-min-32-chars}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-change-me-refresh-secret-min-32-chars}
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3000}
+      AI_ENABLED: ${AI_ENABLED:-true}
+      WEBHOOK_SIGNING_SECRET: ${WEBHOOK_SIGNING_SECRET:-change-me-webhook-secret}
+    ports:
+      - "4000:4000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      intelligence:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:4000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    networks:
+      - clientsphere-net
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+
+  automation-worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: clientsphere-worker
+    restart: unless-stopped
+    command: ["node", "dist/worker.js"]
+    environment:
+      NODE_ENV: ${NODE_ENV:-production}
+      DB_CLIENT: postgres
+      DATABASE_URL: ${DATABASE_URL:-postgresql://clientsphere:clientsphere_dev_only@postgres:5432/clientsphere}
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379}
+      INTELLIGENCE_SERVICE_URL: http://intelligence:8000
+    depends_on:
+      backend:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - clientsphere-net
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: clientsphere-frontend
+    restart: unless-stopped
+    environment:
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:4000/api/v1}
+      NEXT_PUBLIC_INTELLIGENCE_URL: ${NEXT_PUBLIC_INTELLIGENCE_URL:-http://localhost:8000/api/v1}
+    ports:
+      - "3000:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+    networks:
+      - clientsphere-net
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+
+volumes:
+  postgres_data:
+  redis_data:
+
+networks:
+  clientsphere-net:
+    driver: bridge

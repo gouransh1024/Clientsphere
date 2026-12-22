@@ -1,0 +1,55 @@
+{
+  "info": {
+    "name": "ClientSphere Enterprise CRM API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Complete API collection for ClientSphere (Auth, Leads, Contacts M2M, Companies, Opportunities, Automation, Imports, Webhooks, AI Copilot, Admin)."
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:4000/api/v1" },
+    { "key": "token", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Auth - Login Admin",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\"email\":\"admin@clientsphere.io\",\"password\":\"Admin@123!\"}" },
+        "url": "{{baseUrl}}/auth/login"
+      }
+    },
+    {
+      "name": "Dashboard KPIs",
+      "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{baseUrl}}/dashboard" }
+    },
+    {
+      "name": "Leads - List",
+      "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{baseUrl}}/leads" }
+    },
+    {
+      "name": "Contacts - List with M2M Companies",
+      "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{baseUrl}}/contacts" }
+    },
+    {
+      "name": "Opportunities - List with Teams",
+      "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{baseUrl}}/opportunities" }
+    },
+    {
+      "name": "Forecasting (FastAPI Proxy)",
+      "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{baseUrl}}/forecasting" }
+    },
+    {
+      "name": "AI Copilot Query",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\"question\":\"Summarize Vertex Cloud deal status\",\"promptVersion\":\"v1.1.0\"}" },
+        "url": "{{baseUrl}}/ai/query"
+      }
+    },
+    {
+      "name": "Admin - Audit Logs (403 for non-admin)",
+      "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{baseUrl}}/admin/audit-logs" }
+    }
+  ]
+}
